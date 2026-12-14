@@ -1,0 +1,161 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Helpers ---
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 100 &&
+             data.preferredLanguage in ['bn', 'en'];
+    }
+
+    function isValidCategoryScores(scores) {
+      return scores is map &&
+             scores.keys().hasAll(['inconsistency', 'illegality', 'unethical', 'irregularity']) &&
+             scores.keys().hasOnly(['inconsistency', 'illegality', 'unethical', 'irregularity']) &&
+             scores.inconsistency is int && scores.inconsistency >= 0 && scores.inconsistency <= 100 &&
+             scores.illegality is int && scores.illegality >= 0 && scores.illegality <= 100 &&
+             scores.unethical is int && scores.unethical >= 0 && scores.unethical <= 100 &&
+             scores.irregularity is int && scores.irregularity >= 0 && scores.irregularity <= 100;
+    }
+
+    function isValidVideoAudit(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.videoId is string &&
+             data.videoId.size() >= 1 &&
+             data.videoId.size() <= 32 &&
+             data.videoId.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.videoUrl is string &&
+             data.videoUrl.size() >= 1 &&
+             data.videoUrl.size() <= 300 &&
+             data.videoTitle is string &&
+             data.videoTitle.size() >= 1 &&
+             data.videoTitle.size() <= 300 &&
+             data.channelName is string &&
+             data.channelName.size() >= 1 &&
+             data.channelName.size() <= 200 &&
+             data.thumbnailUrl is string &&
+             data.thumbnailUrl.size() >= 1 &&
+             data.thumbnailUrl.size() <= 300 &&
+             data.languageCode in ['bn', 'en'] &&
+             data.analysisScope in ['FULL_VIDEO_MULTIMODAL', 'METADATA_AND_TRANSCRIPT'] &&
+             data.overallRiskScore is int &&
+             data.overallRiskScore >= 0 &&
+             data.overallRiskScore <= 100 &&
+             data.riskLevel in ['SAFE', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
+             data.verdictHeadline is string &&
+             data.verdictHeadline.size() <= 500 &&
+             data.executiveSummary is string &&
+             data.executiveSummary.size() <= 3000 &&
+             isValidCategoryScores(data.categoryScores) &&
+             data.findings is list &&
+             data.findings.size() <= 30 &&
+             (data.findings.size() == 0 || data.findings[0] is map) &&
+             data.positiveSignals is list &&
+             data.positiveSignals.size() <= 20 &&
+             (data.positiveSignals.size() == 0 || data.positiveSignals[0] is string);
+    }
+
+    // --- User Profile Document ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredLanguage', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // --- User-Scoped YouTube Video Audits ---
+      match /audits/{auditId} {
+        allow get: if isValidId(userId) && isValidId(auditId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(auditId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'videoId', 'videoUrl', 'videoTitle', 'channelName',
+                           'thumbnailUrl', 'languageCode', 'analysisScope', 'overallRiskScore',
+                           'riskLevel', 'verdictHeadline', 'executiveSummary', 'categoryScores',
+                           'findings', 'positiveSignals', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'videoId', 'videoUrl', 'videoTitle', 'channelName',
+                           'thumbnailUrl', 'languageCode', 'analysisScope', 'overallRiskScore',
+                           'riskLevel', 'verdictHeadline', 'executiveSummary', 'categoryScores',
+                           'findings', 'positiveSignals', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidVideoAudit(incoming(), userId);
+
+        allow update: if isValidId(userId) &&
+                         isValidId(auditId) &&
+                         isOwner(userId) &&
+                         isValidVideoAudit(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().videoId == existing().videoId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'verdictHeadline', 'executiveSummary', 'overallRiskScore',
+                           'riskLevel', 'categoryScores', 'findings', 'positiveSignals',
+                           'languageCode', 'analysisScope', 'updatedAt'
+                         ]);
+
+        allow delete: if isValidId(userId) && isValidId(auditId) && isOwner(userId);
+      }
+    }
+  }
+}

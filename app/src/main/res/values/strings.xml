@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">ClipAudit</string>
+    <string name="cd_hero_scanner">Video integrity inspection banner</string>
+    <string name="cd_empty_history">No audited videos yet</string>
+    <string name="cd_video_thumbnail">YouTube video thumbnail</string>
+    <string name="cd_paste_link">Paste YouTube link from clipboard</string>
+    <string name="cd_clear_link">Clear YouTube link</string>
+    <string name="cd_back_button">Navigate back</string>
+    <string name="cd_share_report">Share audit report</string>
+    <string name="cd_delete_audit">Delete audit record</string>
+    <string name="cd_open_youtube">Open video on YouTube</string>
+    <string name="cd_sign_out">Sign out</string>
+</resources>

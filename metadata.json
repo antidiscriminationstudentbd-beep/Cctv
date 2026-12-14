@@ -1,0 +1,6 @@
+{
+  "name": "ClipAudit",
+  "description": "AI-powered YouTube video analyzer that detects inconsistencies, illegal content, unethical practices, and policy irregularities from any YouTube link.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,148 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and language preference.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google Sign-In."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["bn", "en"],
+          "description": "Selected app UI and audit report language."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "VideoAudit": {
+      "title": "VideoAudit",
+      "description": "AI-generated YouTube video integrity, legal, and ethics audit report owned by a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the report owner."
+        },
+        "videoId": {
+          "type": "string",
+          "description": "11-character YouTube video identifier."
+        },
+        "videoUrl": {
+          "type": "string",
+          "description": "Canonical YouTube watch URL."
+        },
+        "videoTitle": {
+          "type": "string",
+          "description": "YouTube video title."
+        },
+        "channelName": {
+          "type": "string",
+          "description": "YouTube channel author name."
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "description": "YouTube video thumbnail URL."
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["bn", "en"],
+          "description": "Language of the generated audit report."
+        },
+        "analysisScope": {
+          "type": "string",
+          "enum": ["FULL_VIDEO_MULTIMODAL", "METADATA_AND_TRANSCRIPT"],
+          "description": "Whether Gemini audited the full video stream or metadata/transcript."
+        },
+        "overallRiskScore": {
+          "type": "integer",
+          "description": "Overall risk score from 0 to 100."
+        },
+        "riskLevel": {
+          "type": "string",
+          "enum": ["SAFE", "LOW", "MEDIUM", "HIGH", "CRITICAL"],
+          "description": "Overall risk classification."
+        },
+        "verdictHeadline": {
+          "type": "string",
+          "description": "Concise verdict headline."
+        },
+        "executiveSummary": {
+          "type": "string",
+          "description": "Summary of detected issues and compliance."
+        },
+        "categoryScores": {
+          "type": "object",
+          "description": "Map of 0-100 risk scores for inconsistency, illegality, unethical, irregularity."
+        },
+        "findings": {
+          "type": "array",
+          "description": "Structured list of detected findings with timestamp, category, severity, evidence, and recommendation."
+        },
+        "positiveSignals": {
+          "type": "array",
+          "description": "List of positive/compliant signals observed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "videoId",
+        "videoUrl",
+        "videoTitle",
+        "channelName",
+        "thumbnailUrl",
+        "languageCode",
+        "analysisScope",
+        "overallRiskScore",
+        "riskLevel",
+        "verdictHeadline",
+        "executiveSummary",
+        "categoryScores",
+        "findings",
+        "positiveSignals",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user profile and language preference document."
+    },
+    "/users/{userId}/audits/{auditId}": {
+      "schema": {
+        "$ref": "#/entities/VideoAudit"
+      },
+      "description": "User-owned YouTube video audit reports synced to Firestore."
+    }
+  }
+}
